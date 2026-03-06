@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyHub</title>
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+background:#0d0d0d;
+color:#eee;
+}
+
+header{
+background:#111;
+padding:20px;
+text-align:center;
+border-bottom:1px solid #333;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+padding:20px;
+}
+
+.tabs{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-bottom:20px;
+}
+
+.tab{
+padding:8px 15px;
+background:#1a1a1a;
+border-radius:6px;
+cursor:pointer;
+border:1px solid #333;
+}
+
+.tab.active{
+background:#2563eb;
+}
+
+.card{
+background:#161616;
+padding:20px;
+border-radius:10px;
+margin-bottom:20px;
+border:1px solid #333;
+}
+
+input,textarea{
+width:100%;
+padding:10px;
+margin-top:10px;
+margin-bottom:10px;
+background:#0f0f0f;
+border:1px solid #333;
+border-radius:6px;
+color:white;
+}
+
+button{
+background:#2563eb;
+border:none;
+padding:10px 16px;
+border-radius:6px;
+color:white;
+cursor:pointer;
+}
+
+button:hover{
+background:#1d4ed8;
+}
+
+.note{
+background:#0f0f0f;
+padding:15px;
+border-radius:8px;
+margin-top:10px;
+border:1px solid #333;
+}
+
+.delete{
+background:#b91c1c;
+margin-top:8px;
+}
+
+.delete:hover{
+background:#dc2626;
+}
+
+.task{
+display:flex;
+align-items:center;
+gap:10px;
+margin-top:5px;
+}
+
+small{
+color:#aaa;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>📚 StudyHub</h1>
+<p>Organize seus estudos da faculdade</p>
+</header>
+
+<div class="container">
+
+<div class="tabs">
+
+<div class="tab active" onclick="trocarMateria('WEB FRONT',this)">WEB FRONT</div>
+<div class="tab" onclick="trocarMateria('Introdução à Computação',this)">Introdução à Computação</div>
+<div class="tab" onclick="trocarMateria('Trabalho Interdisciplinar',this)">Trabalho Interdisciplinar</div>
+<div class="tab" onclick="trocarMateria('Mentoria de Carreira',this)">Mentoria de Carreira</div>
+
+</div>
+
+<div class="card">
+
+<h2>Nova anotação</h2>
+
+<input id="titulo" placeholder="Título">
+
+<textarea id="texto" rows="4" placeholder="Escreva sua anotação"></textarea>
+
+<button onclick="salvarNota()">Salvar</button>
+
+</div>
+
+<div class="card">
+
+<h2>Checklist de tarefas</h2>
+
+<input id="novaTask" placeholder="Nova tarefa">
+
+<button onclick="addTask()">Adicionar</button>
+
+<div id="tasks"></div>
+
+</div>
+
+<div class="card">
+
+<h2>Anotações</h2>
+
+<input id="busca" placeholder="Pesquisar..." oninput="mostrarNotas()">
+
+<div id="notas"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let materiaAtual="WEB FRONT"
+
+let notas=JSON.parse(localStorage.getItem("notas"))||[]
+
+let tasks=JSON.parse(localStorage.getItem("tasks"))||[]
+
+function trocarMateria(m,el){
+
+materiaAtual=m
+
+document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"))
+
+el.classList.add("active")
+
+mostrarNotas()
+
+mostrarTasks()
+
+}
+
+function salvarNota(){
+
+let titulo=document.getElementById("titulo").value
+let texto=document.getElementById("texto").value
+
+if(!titulo||!texto){
+alert("Preencha os campos")
+return
+}
+
+let data=new Date().toLocaleDateString()
+
+notas.push({
+materia:materiaAtual,
+titulo,
+texto,
+data
+})
+
+localStorage.setItem("notas",JSON.stringify(notas))
+
+document.getElementById("titulo").value=""
+document.getElementById("texto").value=""
+
+mostrarNotas()
+
+}
+
+function mostrarNotas(){
+
+let lista=document.getElementById("notas")
+let busca=document.getElementById("busca").value.toLowerCase()
+
+lista.innerHTML=""
+
+notas.forEach((n,i)=>{
+
+if(n.materia!==materiaAtual) return
+
+if(
+!n.titulo.toLowerCase().includes(busca)&&
+!n.texto.toLowerCase().includes(busca)
+) return
+
+lista.innerHTML+=`
+
+<div class="note">
+
+<h3>${n.titulo}</h3>
+
+<small>${n.data}</small>
+
+<p>${n.texto}</p>
+
+<button class="delete" onclick="deletarNota(${i})">Excluir</button>
+
+</div>
+
+`
+
+})
+
+}
+
+function deletarNota(i){
+
+notas.splice(i,1)
+
+localStorage.setItem("notas",JSON.stringify(notas))
+
+mostrarNotas()
+
+}
+
+function addTask(){
+
+let t=document.getElementById("novaTask").value
+
+if(!t) return
+
+tasks.push({
+materia:materiaAtual,
+texto:t,
+feito:false
+})
+
+localStorage.setItem("tasks",JSON.stringify(tasks))
+
+document.getElementById("novaTask").value=""
+
+mostrarTasks()
+
+}
+
+function mostrarTasks(){
+
+let lista=document.getElementById("tasks")
+
+lista.innerHTML=""
+
+tasks.forEach((t,i)=>{
+
+if(t.materia!==materiaAtual) return
+
+lista.innerHTML+=`
+
+<div class="task">
+
+<input type="checkbox" ${t.feito?"checked":""} onchange="toggleTask(${i})">
+
+<span>${t.texto}</span>
+
+</div>
+
+`
+
+})
+
+}
+
+function toggleTask(i){
+
+tasks[i].feito=!tasks[i].feito
+
+localStorage.setItem("tasks",JSON.stringify(tasks))
+
+mostrarTasks()
+
+}
+
+mostrarNotas()
+
+mostrarTasks()
+
+</script>
+
+</body>
+</html>
